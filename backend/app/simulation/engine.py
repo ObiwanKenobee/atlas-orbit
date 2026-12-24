@@ -310,10 +310,10 @@ class SimulationEngine:
 
     def _process_workloads(self):
         """Advance running workloads; check deadlines."""
-        for wl in self.workloads.values():
+        for wl in list(self.workloads.values()):
             if wl.status != WorkloadStatus.RUNNING:
                 continue
-            elapsed = self.sim_time - (wl.started_at or self.sim_time)
+            elapsed = self.sim_time - (wl.started_at if wl.started_at is not None else self.sim_time)
             # Check deadline
             if wl.deadline_seconds and (self.sim_time - wl.queued_at) > wl.deadline_seconds:
                 self._fail_workload(wl, "Deadline exceeded")
@@ -329,10 +329,10 @@ class SimulationEngine:
 
     def _drain_completed_workloads(self):
         """Mark workloads as completed when their expected duration has elapsed."""
-        for wl in self.workloads.values():
+        for wl in list(self.workloads.values()):
             if wl.status != WorkloadStatus.RUNNING:
                 continue
-            elapsed = self.sim_time - (wl.started_at or self.sim_time)
+            elapsed = self.sim_time - (wl.started_at if wl.started_at is not None else self.sim_time)
             if elapsed >= wl.expected_duration:
                 node = self.nodes.get(wl.assigned_node_id) if wl.assigned_node_id else None
                 if node:

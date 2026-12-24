@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #0a0e1a;
+  --bg-surface: #111827;
+  --bg-card: #1a2235;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background-color: #0a0e1a;
+  color: #e2e8f0;
+  font-family: 'Inter', ui-monospace, monospace;
+  margin: 0;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #111827; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+.btn-primary {
+  @apply bg-emerald-950 border border-emerald-500 text-emerald-400 px-3 py-1 rounded-md text-xs font-mono cursor-pointer transition-colors hover:bg-emerald-900 disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.btn-secondary {
+  @apply bg-slate-800 border border-slate-600 text-slate-400 px-3 py-1 rounded-md text-xs font-mono cursor-pointer hover:border-slate-400 hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.btn-danger {
+  @apply bg-red-950 border border-red-500 text-red-400 px-3 py-1 rounded-md text-xs font-mono cursor-pointer hover:bg-red-900 disabled:opacity-40 disabled:cursor-not-allowed;
+}

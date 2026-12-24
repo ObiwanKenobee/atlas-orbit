@@ -11,6 +11,19 @@ from app.core.security import hash_password
 from app.simulation.engine import get_engine, SimNode, SimLink
 
 
+def _db_node_to_sim(node: Node) -> SimNode:
+    return SimNode(
+        id=node.id, name=node.name, node_type=node.node_type.value,
+        cpu_capacity=node.cpu_capacity, cpu_available=node.cpu_available,
+        memory_capacity=node.memory_capacity, memory_available=node.memory_available,
+        storage_capacity=node.storage_capacity, storage_available=node.storage_available,
+        power_budget=node.power_budget, battery_level=node.battery_level,
+        status=node.status, health_score=node.health_score,
+        latitude=node.latitude, longitude=node.longitude,
+        altitude_km=node.altitude_km, orbital_phase=node.orbital_phase,
+    )
+
+
 SEED_NODES = [
     {"name": "LEO-ALPHA", "type": NodeType.LEO_SATELLITE, "cpu": 4.0, "mem": 8192, "lat": 51.6, "lon": -30.0, "alt": 550, "phase": 0.0},
     {"name": "LEO-BETA",  "type": NodeType.LEO_SATELLITE, "cpu": 4.0, "mem": 8192, "lat": 51.6, "lon": 90.0,  "alt": 550, "phase": 120.0},
@@ -41,8 +54,25 @@ SEED_LINKS = [
 async def seed_database(db: AsyncSession):
     # Check if already seeded
     result = await db.execute(select(Node).limit(1))
-    if result.scalar_one_or_none():
-        return  # Already seeded
+    existing_node = result.scalar_one_or_none()
+    
+    engine = get_engine()
+    
+    if existing_node:
+        # DB already seeded — reload all nodes and links into the engine
+        all_nodes = (await db.execute(select(Node))).scalars().all()
+        for node in all_nodes:
+            if node.id not in engine.nodes:
+                engine.register_node(_db_node_to_sim(node))
+        all_links = (await db.execute(select(NetworkLink))).scalars().all()
+        for link in all_links:
+            if link.id not in engine.links:
+                engine.register_link(SimLink(
+                    id=link.id, source_id=link.source_node_id, target_id=link.target_node_id,
+                    base_latency_ms=link.latency_ms, bandwidth_mbps=link.bandwidth_mbps,
+                    jitter_ms=link.jitter_ms, packet_loss=link.packet_loss,
+                ))
+        return
 
     # Default operator
     operator = Operator(id=str(uuid.uuid4()), name="Atlas Primary", description="Default simulation operator")
@@ -98,16 +128,7 @@ async def seed_database(db: AsyncSession):
         )
         db.add(node)
         node_map[nd["name"]] = node
-        engine.register_node(SimNode(
-            id=node.id, name=node.name, node_type=node.node_type.value,
-            cpu_capacity=node.cpu_capacity, cpu_available=node.cpu_available,
-            memory_capacity=node.memory_capacity, memory_available=node.memory_available,
-            storage_capacity=node.storage_capacity, storage_available=node.storage_available,
-            power_budget=node.power_budget, battery_level=node.battery_level,
-            status=node.status, health_score=node.health_score,
-            latitude=node.latitude, longitude=node.longitude,
-            altitude_km=node.altitude_km, orbital_phase=node.orbital_phase,
-        ))
+        engine.register_node(_db_node_to_sim(node))
 
     await db.flush()
 
